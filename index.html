@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ReadMe</title>
 <meta name="claude:search" content="ReadMe é um app de leitura para celular: cadastre livros numa estante de lombadas, cronometre cada sessão de leitura, registre a página em que parou e guarde anotações dentro de cada livro. Tem meta diária de minutos, sequência de dias lidos e lembrete de leitura que vai para o calendário do celular. Parecido com um diário de leitura ou rastreador de hábito de leitura.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ReadMe">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap" rel="stylesheet">
 <style>
@@ -171,8 +178,12 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <button class="btn wide" id="rSave" style="margin-top:22px">Salvar lembrete</button>
   <div class="head"><h2 style="font-size:24px">Fazer tocar no celular</h2></div>
   <a class="cal" id="rGcal" href="#" target="_blank" rel="noopener">Adicionar ao Google Agenda</a>
-  <button class="btn quiet wide" id="rIcs" style="margin-top:10px" hidden>Baixar para o calendário do iPhone</button>
+  <button class="btn quiet wide" id="rIcs" style="margin-top:10px">Baixar para o calendário do iPhone</button>
   <p class="tip">O evento se repete nos dias escolhidos e avisa na hora marcada. Com o app aberto, aparece também um aviso na tela de leitura.</p>
+  <div class="head"><h2 style="font-size:24px">Backup</h2></div>
+  <p class="muted" style="margin:0">Seus livros e anotações ficam salvos neste celular. Exporte um backup de vez em quando, ou para passar tudo para outro aparelho.</p>
+  <div class="row" style="margin-top:14px"><button class="btn quiet" id="bExp">Exportar backup</button><button class="btn quiet" id="bImpBtn">Importar backup</button></div>
+  <input type="file" id="bImp" accept=".json,application/json" hidden>
 </div></section>
 
 <nav aria-label="Seções">
@@ -185,7 +196,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <h2 id="shBookT">Novo livro</h2>
   <label for="fTitle">Título</label>
   <input id="fTitle" autocomplete="off" placeholder="Ex.: Dom Casmurro">
-  <button class="auto" id="fFill" hidden>Completar autor e páginas pelo título</button>
+  <button class="auto" id="fFill">Completar autor e páginas pelo título</button>
   <div class="found" id="fFound"></div>
   <label for="fAuthor">Autor</label>
   <input id="fAuthor" autocomplete="off">
@@ -404,18 +415,32 @@ $('nSave').onclick=async()=>{const t=$('nText').value.trim();if(!t){$('nText').f
 /* completar pelo título, com o Claude */
 let sample=null;
 const FILL='Completar autor e páginas pelo título';
+async function lookup(q){
+  if(sample){try{
+    const r=await sample.json(`O usuário quer cadastrar um livro digitando apenas: "${q.replace(/"/g,"'")}". Identifique o livro mais provável (de preferência a edição publicada no Brasil, em português). Responda apenas JSON: {"title": título como publicado no Brasil, "author": autor(es), "pages": número aproximado de páginas da edição brasileira mais comum (inteiro) ou null, "year": ano da primeira publicação ou null, "found": true se você reconhece o livro, senão false}.`,{modelTier:'default'});
+    return r&&r.found!==false?r:null}catch(e){if(e&&e.code==='rate_limited')throw e}}
+  // Google Livros: prefere edições em português com número de páginas
+  const get=async extra=>{const res=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q='+encodeURIComponent(q)+extra);if(!res.ok)throw new Error('busca');return (await res.json()).items||[]};
+  let items=[];
+  try{items=await get('&langRestrict=pt');if(!items.length)items=await get('')}catch(e){
+    // reserva: Open Library
+    const res=await fetch('https://openlibrary.org/search.json?limit=5&fields=title,author_name,number_of_pages_median,first_publish_year&q='+encodeURIComponent(q));
+    const d=res.ok?await res.json():{};const v=(d.docs||[])[0];
+    return v?{title:v.title,author:(v.author_name||[]).slice(0,2).join(', '),pages:v.number_of_pages_median||null,year:v.first_publish_year||null}:null}
+  const v=items.map(x=>x.volumeInfo||{}).sort((a,b)=>(b.pageCount?1:0)-(a.pageCount?1:0))[0];
+  return v?{title:v.title+(v.subtitle&&v.title.length<30?': '+v.subtitle:''),author:(v.authors||[]).join(', '),pages:v.pageCount||null,year:(v.publishedDate||'').slice(0,4)||null}:null}
 $('fFill').onclick=async()=>{
   const q=$('fTitle').value.trim();if(!q){$('fTitle').focus();toast('Digite o título primeiro');return}
   const btn=$('fFill');btn.disabled=true;btn.textContent='Procurando o livro';$('fFound').textContent='';
   try{
-    const r=await sample.json(`O usuário quer cadastrar um livro digitando apenas: "${q.replace(/"/g,"'")}". Identifique o livro mais provável (de preferência a edição publicada no Brasil, em português). Responda apenas JSON: {"title": título como publicado no Brasil, "author": autor(es), "pages": número aproximado de páginas da edição brasileira mais comum (inteiro) ou null, "year": ano da primeira publicação ou null, "found": true se você reconhece o livro, senão false}.`,{modelTier:'default'});
-    if(r&&r.found!==false){
+    const r=await lookup(q);
+    if(r){
       if(r.title)$('fTitle').value=String(r.title);
       if(r.author)$('fAuthor').value=String(r.author);
       if(r.pages&&!$('fPages').value)$('fPages').value=parseInt(r.pages)||'';
-      $('fFound').textContent='Preenchido'+(r.year?', primeira edição de '+String(r.year).slice(0,4):'')+'. Confira as páginas da sua edição.';
-    }else $('fFound').textContent='Não reconheci esse título. Preencha autor e páginas à mão.';
-  }catch(e){$('fFound').textContent=e&&e.code==='rate_limited'?'Muitas buscas seguidas. Tente de novo em instantes.':'A busca não respondeu. Preencha autor e páginas à mão.';if(e&&e.code==='not_granted')btn.hidden=true}
+      $('fFound').textContent='Preenchido'+(r.year?', edição de '+String(r.year).slice(0,4):'')+'. Confira as páginas da sua edição.';
+    }else $('fFound').textContent='Não encontrei esse título. Preencha autor e páginas à mão.';
+  }catch(e){$('fFound').textContent=e&&e.code==='rate_limited'?'Muitas buscas seguidas. Tente de novo em instantes.':'A busca precisa de internet. Preencha autor e páginas à mão.'}
   btn.disabled=false;btn.textContent=FILL;
 };
 
@@ -431,7 +456,18 @@ function gcalUrl(){const s=nextStart(),e=new Date(s.getTime()+(S.prefs.goal||20)
 function ics(){const s=nextStart(),e=new Date(s.getTime()+(S.prefs.goal||20)*60000);
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ReadMe//PT','BEGIN:VEVENT','UID:'+uid()+'@readme','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(s),'DTEND:'+stamp(e),rrule(),'SUMMARY:Hora de ler','DESCRIPTION:Meta: '+(S.prefs.goal||20)+' minutos de leitura.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Hora de ler','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
 let downloads=null;
-$('rIcs').onclick=async()=>{try{await downloads.save({filename:'lembrete-leitura.ics',data:ics()});toast('Abra o arquivo para adicionar ao calendário')}catch(e){toast('Download cancelado')}};
+async function saveFile(name,data,type){
+  if(downloads){await downloads.save({filename:name,data});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+$('rIcs').onclick=async()=>{try{await saveFile('lembrete-leitura.ics',ics(),'text/calendar');toast('Abra o arquivo para adicionar ao calendário')}catch(e){toast('Download cancelado')}};
+$('bExp').onclick=async()=>{const data=JSON.stringify({app:'ReadMe',v:1,exported:Date.now(),books:S.books,notes:S.notes,sessions:S.sessions,prefs:{...S.prefs,timer:null}},null,1);
+  try{await saveFile('readme-backup-'+dayKey()+'.json',data,'application/json');toast('Backup exportado')}catch(e){toast('Exportação cancelada')}};
+$('bImpBtn').onclick=()=>$('bImp').click();
+$('bImp').onchange=async()=>{const f=$('bImp').files[0];$('bImp').value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='ReadMe')throw 0;let n=0;
+    for(const col of ['books','notes','sessions'])for(const o of Object.values(d[col]||{}))if(o&&o.id){await put(col,o);n++}
+    if(d.prefs){S.prefs={...S.prefs,...d.prefs,timer:S.prefs.timer};savePrefs()}
+    toast(n+' itens importados')}catch(e){toast('Esse arquivo não é um backup do ReadMe')}};
 let audio=null;function unlockAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function beep(){try{if(!audio)return;[0,.35,.7].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,audio.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+t+.3);o.connect(g).connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.3)})}catch(e){}}
 let remShown='';
@@ -451,13 +487,15 @@ addEventListener('hashchange',route);
 
 /* início */
 loadLocal();route();render();setInterval(tick,1000);
-$('syncTxt').textContent='Salvo neste aparelho.';
+$('syncTxt').textContent='Salvo neste celular.';
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
 
 (async()=>{
   try{
     const c=window.claude;if(!c?.use)return;
-    c.use('sample').then(s=>{if(s){sample=s;$('fFill').hidden=false}}).catch(()=>{});
-    c.use('downloads').then(d=>{if(d){downloads=d;$('rIcs').hidden=false}}).catch(()=>{});
+    c.use('sample').then(s=>{if(s)sample=s}).catch(()=>{});
+    c.use('downloads').then(d=>{if(d)downloads=d}).catch(()=>{});
     const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
     const id=u&&await u.id();if(!d||!id)return;
     db=d;base=db.doc('data/users/'+id+'/app');

@@ -9,11 +9,19 @@ App de leitura para celular: um lugar simples para registrar seus livros, cronom
 - **Anotações dentro de cada livro:** toque num livro da estante para ver o progresso e as anotações dele, em ordem de página. Dá para anotar também pela tela de leitura ou ao terminar uma sessão.
 - **Lembrete:** escolha o horário, os dias e a meta. O lembrete vai para o Google Agenda ou para o calendário do iPhone e toca mesmo com o app fechado.
 
+## Instalar no celular
+
+1. Abra o link do app no navegador do celular: https://arthurgomes1290.github.io/readme-app/
+2. **Android (Chrome):** menu ⋮ e depois "Instalar app" ou "Adicionar à tela inicial".
+   **iPhone (Safari):** botão Compartilhar e depois "Adicionar à Tela de Início".
+3. O ReadMe vira um ícone e abre em tela cheia, inclusive sem internet.
+
 ## Como funciona
 
-É uma única página, `index.html`, com HTML, CSS e JavaScript puros, sem build.
+É uma única página, `index.html`, com HTML, CSS e JavaScript puros, sem build. O `manifest.webmanifest` e o `sw.js` fazem dele um app instalável que funciona offline.
 
-- Os dados ficam no navegador (`localStorage`). Quando o app roda como artifact no Claude, eles também são sincronizados com a conta do usuário, de forma privada.
-- O preenchimento automático dos livros e o download do arquivo de calendário só aparecem quando o app roda dentro do Claude.
+- Os dados ficam no próprio celular (`localStorage`). Use "Exportar backup" na aba Lembrete para guardar uma cópia ou levar os dados para outro aparelho.
+- O preenchimento automático dos livros usa o Google Livros, com o Open Library como reserva.
+- Quando o app roda como artifact no Claude, ele usa o Claude para completar os livros e sincroniza os dados com a conta.
 
-Para testar localmente, abra `index.html` no navegador.
+Para testar no computador, rode `python3 -m http.server` nesta pasta e abra http://localhost:8000.
