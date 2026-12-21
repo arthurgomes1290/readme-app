@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ReadMe</title>
-<meta name="claude:search" content="ReadMe é um app de leitura para celular: cadastre livros numa estante de lombadas, cronometre cada sessão de leitura, registre a página em que parou e faça anotações de margem por livro. Tem meta diária de minutos, sequência de dias lidos e lembrete de leitura que vai para o calendário do celular. Parecido com um diário de leitura ou rastreador de hábito de leitura.">
+<meta name="claude:search" content="ReadMe é um app de leitura para celular: cadastre livros numa estante de lombadas, cronometre cada sessão de leitura, registre a página em que parou e guarde anotações dentro de cada livro. Tem meta diária de minutos, sequência de dias lidos e lembrete de leitura que vai para o calendário do celular. Parecido com um diário de leitura ou rastreador de hábito de leitura.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,650;1,7..72,400;1,7..72,500&display=swap" rel="stylesheet">
 <style>
@@ -53,6 +53,7 @@ claude-header h1{flex:1;font-size:21px;font-style:italic;font-weight:500}
 .ctl{display:flex;gap:10px;margin-top:20px}.ctl button{flex:1;min-height:54px;font-size:18px}
 .go{background:#fff;color:var(--cloth);font-weight:650}
 .stop{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.jot{display:block;margin:12px auto 0;padding:0 16px;color:#fff;text-decoration:underline;text-underline-offset:4px;font-size:15px}
 .nudge{display:none;margin-top:18px;background:var(--ribbon);color:#16161d;padding:14px 16px;border-radius:14px;text-align:left;width:100%;font-weight:500}
 .nudge.on{display:block}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:26px}
@@ -99,6 +100,10 @@ claude-header h1{flex:1;font-size:21px;font-style:italic;font-weight:500}
 .sheet.on{display:flex}
 .panel{background:var(--page);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 20px 28px;border-top:6px solid var(--cloth)}
 .panel h2{font-size:28px}
+.bv{display:flex;gap:16px;align-items:flex-start}
+.mini{flex:none;width:44px;height:68px;border-radius:3px;box-shadow:inset -4px 0 0 rgba(0,0,0,.18),inset 4px 0 0 rgba(255,255,255,.12)}
+.bv .a{margin:6px 0 0;color:var(--soft);font-style:italic}
+.vbar{height:5px;background:var(--line);border-radius:5px;margin-top:8px;overflow:hidden}.vbar i{display:block;height:100%;background:var(--cloth)}
 .panel .end{margin-top:24px}
 .auto{margin-top:12px;padding:0 16px;font-size:15px;color:var(--cloth);box-shadow:inset 0 0 0 1.5px var(--cloth);width:100%}
 .found{font-size:14px;color:var(--soft);margin-top:6px;font-style:italic}
@@ -111,7 +116,7 @@ claude-header h1{flex:1;font-size:21px;font-style:italic;font-weight:500}
 .tip{font-size:15px;color:var(--soft);margin-top:16px;font-style:italic}
 
 /* abas */
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--page);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:4px 6px calc(4px + env(safe-area-inset-bottom));z-index:10}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--page);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:4px 6px calc(4px + env(safe-area-inset-bottom));z-index:10}
 nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--soft);text-decoration:none;min-height:54px;justify-content:center;border-radius:12px}
 nav a.on{color:var(--cloth);font-weight:650}
 :root[data-theme=dark] nav a.on{color:#fff}
@@ -132,6 +137,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <div class="edge" aria-hidden="true"><div class="fill" id="fill" style="width:0"></div><div class="rib" id="rib" style="left:0"></div></div>
     <div class="goal" id="goalTxt">0 de 20 minutos hoje</div>
     <div class="ctl"><button class="go" id="tStart">Começar a ler</button><button class="stop" id="tStop" hidden>Terminar</button></div>
+    <button class="jot" id="tNote">Anotar neste livro</button>
   </div></div>
   <div class="wrap">
     <button class="nudge" id="remAlert">Chegou a hora da sua leitura. Toque para começar.</button>
@@ -154,11 +160,6 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <div class="list" id="books"></div>
 </div></section>
 
-<section class="view" id="v-notas"><div class="wrap">
-  <div class="head"><h2>Anotações</h2><button class="add" id="addNote">Nova anotação</button></div>
-  <input id="nSearch" type="search" placeholder="Buscar nas anotações" aria-label="Buscar nas anotações">
-  <div class="margin" id="notes"></div>
-</div></section>
 
 <section class="view" id="v-lembrete"><div class="wrap">
   <div class="head"><h2>Lembrete</h2></div>
@@ -179,7 +180,6 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <nav aria-label="Seções">
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Ler</a>
   <a href="#livros" data-v="livros"><svg viewBox="0 0 24 24"><path d="M5 3h4v18H5zM10 3h4v18h-4zM15.5 4l3.9-.9 3.6 16.6-3.9.9z"/></svg>Estante</a>
-  <a href="#notas" data-v="notas"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Notas</a>
   <a href="#lembrete" data-v="lembrete"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>Lembrete</a>
 </nav>
 
@@ -199,12 +199,20 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <select id="fStatus"><option value="lendo">Lendo</option><option value="quero">Quero ler</option><option value="lido">Lido</option></select>
   <div class="row end"><button class="btn quiet" data-close>Cancelar</button><button class="btn" id="fSave">Salvar livro</button></div>
   <button class="btn warn wide" id="fDel" style="margin-top:8px" hidden>Excluir livro</button>
-  <div id="fNotes"></div>
+</div></div>
+
+<div class="sheet" id="shView" role="dialog" aria-modal="true" aria-labelledby="vTitle"><div class="panel">
+  <div class="bv"><span class="mini" id="vSpine"></span><div><h2 id="vTitle"></h2><p class="a" id="vAuthor"></p></div></div>
+  <p class="muted" id="vProg" style="margin:14px 0 0"></p>
+  <div class="vbar"><i id="vBar"></i></div>
+  <div class="row" style="margin-top:18px"><button class="btn" id="vRead">Ler agora</button><button class="btn quiet" id="vEdit">Editar livro</button></div>
+  <div class="head"><h2 style="font-size:24px">Anotações</h2><button class="add" id="vAddNote">Nova anotação</button></div>
+  <div class="margin" id="vNotes"></div>
 </div></div>
 
 <div class="sheet" id="shNote" role="dialog" aria-modal="true" aria-labelledby="shNoteT"><div class="panel">
   <h2 id="shNoteT">Nova anotação</h2>
-  <label for="nBook">Livro</label><select id="nBook"></select>
+  <p class="muted" id="nFor" style="margin:4px 0 0;font-style:italic"></p><select id="nBook" hidden aria-hidden="true"></select>
   <label for="nPage">Página, se quiser</label><input id="nPage" type="number" min="0" inputmode="numeric">
   <label for="nText">Anotação</label><textarea id="nText" placeholder="Um trecho, uma ideia, uma pergunta"></textarea>
   <div class="row end"><button class="btn quiet" data-close>Cancelar</button><button class="btn" id="nSave">Salvar anotação</button></div>
@@ -327,7 +335,7 @@ function render(){
     const sub=b.status==='lendo'?'página '+(b.cur||0)+(b.pages?' de '+b.pages:''):(b.author||'');
     return `<button class="item" data-b="${esc(b.id)}"><span class="t">${esc(b.title)}</span><span class="p">${esc(right)}</span><span class="a">${esc(b.status==='lendo'?(b.author?b.author+', ':'')+sub:sub||'autor não informado')}</span>${b.status==='lendo'?`<span class="bar"><i style="width:${p}%"></i></span>`:''}</button>`}).join('')
     ||`<div class="empty">${books.length?'Nenhum livro nesta prateleira.':'Sua estante está vazia. Toque em “Adicionar livro” e digite só o título.'}</div>`;
-  renderNotes();
+  if($('shView').classList.contains('on')&&viewing)fillView(viewing);
   if(document.activeElement?.id!=='rTime')$('rTime').value=S.prefs.time||'21:00';
   if(document.activeElement?.id!=='rGoal')$('rGoal').value=S.prefs.goal||20;
   $('rDays').innerHTML=DAYN.map((l,i)=>{const on=(S.prefs.days||[]).includes(i);return `<button class="${on?'on':''}" data-d="${i}" aria-pressed="${on}" aria-label="${DAYL[i]}">${l}</button>`}).join('');
@@ -336,11 +344,6 @@ function render(){
 }
 function noteHtml(n,showBook){const b=S.books[n.bookId];
   return `<div class="mn"><div class="pg">${n.page?'p. '+esc(n.page):''}</div><div><p>${esc(n.text)}</p><div class="src"><span>${showBook&&b?esc(b.title)+', ':''}${new Date(n.at).toLocaleDateString('pt-BR')}</span><button class="x" data-dn="${esc(n.id)}">Apagar</button></div></div></div>`}
-function renderNotes(){
-  const q=$('nSearch').value.trim().toLowerCase();
-  const ns=Object.values(S.notes).sort((a,b)=>b.at-a.at).filter(n=>!q||(n.text+' '+(S.books[n.bookId]?.title||'')).toLowerCase().includes(q));
-  $('notes').innerHTML=ns.map(n=>noteHtml(n,true)).join('')||`<div class="empty">${q?'Nenhuma anotação com esse termo.':'Escreva aqui o que quiser guardar dos livros. Ao terminar uma sessão você também pode anotar.'}</div>`;
-}
 
 /* folhas */
 let editing=null;
@@ -355,8 +358,6 @@ function openBook(id){
   $('shBookT').textContent=editing?'Editar livro':'Novo livro';
   $('fTitle').value=b.title||'';$('fAuthor').value=b.author||'';$('fPages').value=b.pages||'';$('fCur').value=b.cur||0;$('fStatus').value=b.status||'lendo';
   $('fFound').textContent='';$('fDel').hidden=!editing;
-  const ns=editing?Object.values(S.notes).filter(n=>n.bookId===id).sort((a,b)=>b.at-a.at):[];
-  $('fNotes').innerHTML=editing?`<div class="head"><h2 style="font-size:22px">Anotações</h2><button class="add" id="fAddNote">Nova anotação</button></div><div class="margin">${ns.map(n=>noteHtml(n,false)).join('')||'<p class="empty" style="padding:0">Nenhuma anotação deste livro ainda.</p>'}</div>`:'';
   open('shBook');if(!editing)setTimeout(()=>$('fTitle').focus(),60);
 }
 $('addBook').onclick=()=>openBook(null);
@@ -365,30 +366,42 @@ $('fSave').onclick=async()=>{
   const pages=parseInt($('fPages').value)||null,cur=parseInt($('fCur').value)||0;
   let status=$('fStatus').value;if(pages&&cur>=pages)status='lido';
   const b={...(editing||{id:uid(),created:Date.now()}),title,author:$('fAuthor').value.trim(),pages,cur,status,touched:Date.now()};
-  const was=!!editing;close();await put('books',b);toast(was?'Livro salvo':'Livro adicionado à estante');
+  const was=!!editing;close();await put('books',b);toast(was?'Livro salvo':'Livro adicionado à estante');if(was&&viewing===b.id)openView(b.id);
 };
 $('fDel').onclick=async()=>{
   if(!editing)return;const b=$('fDel');
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Toque de novo para excluir';setTimeout(()=>{b.dataset.sure='';b.textContent='Excluir livro'},3000);return}
-  b.dataset.sure='';b.textContent='Excluir livro';const id=editing.id;close();await del('books',id);toast('Livro excluído');
+  b.dataset.sure='';b.textContent='Excluir livro';const id=editing.id;close();viewing=null;await del('books',id);for(const n of Object.values(S.notes))if(n.bookId===id)await del('notes',n.id);toast('Livro excluído');
 };
-const pickBook=e=>{const b=e.target.closest('[data-b]');if(b)openBook(b.dataset.b)};
+let viewing=null;
+function fillView(id){const b=S.books[id];if(!b){close();return}
+  $('vSpine').style.background=colorOf(b.title);$('vTitle').textContent=b.title;$('vAuthor').textContent=b.author||'Autor não informado';
+  const p=pct(b);$('vBar').style.width=(b.status==='lido'?100:p)+'%';
+  $('vProg').textContent=b.status==='lido'?'Lido':b.status==='quero'?'Na lista para ler'+(b.pages?', '+b.pages+' páginas':''):'Página '+(b.cur||0)+(b.pages?' de '+b.pages+', '+p+'% lido':'');
+  const ns=Object.values(S.notes).filter(n=>n.bookId===id).sort((a,c)=>(a.page||0)-(c.page||0)||a.at-c.at);
+  $('vNotes').innerHTML=ns.map(n=>noteHtml(n,false)).join('')||'<p class="empty">Nenhuma anotação deste livro ainda. Guarde aqui trechos, ideias e perguntas.</p>'}
+function openView(id){viewing=id;fillView(id);open('shView')}
+$('vEdit').onclick=()=>openBook(viewing);
+$('vAddNote').onclick=()=>openNote(viewing);
+$('vRead').onclick=()=>{const t=S.prefs.timer;close();location.hash='hoje';
+  if(t){if(t.bookId!==viewing){t.bookId=viewing;savePrefs()}}else{$('tBook').value=viewing}
+  render();if(S.books[viewing])$('tBook').value=viewing};
+$('tNote').onclick=()=>openNote($('tBook').value);
+const pickBook=e=>{const b=e.target.closest('[data-b]');if(b)openView(b.dataset.b)};
 $('books').onclick=pickBook;$('shelf').onclick=pickBook;
 $('bFilter').onclick=e=>{const c=e.target.closest('[data-f]');if(c){bf=c.dataset.f;render()}};
 document.addEventListener('click',async e=>{
   const dn=e.target.closest('[data-dn]');
   if(dn){if(dn.dataset.sure!=='1'){dn.dataset.sure='1';dn.textContent='Confirmar';return}
-    await del('notes',dn.dataset.dn);if(editing&&$('shBook').classList.contains('on'))openBook(editing.id);toast('Anotação apagada')}
-  if(e.target.id==='fAddNote')openNote(editing.id);
+    await del('notes',dn.dataset.dn);toast('Anotação apagada')}
 });
-function openNote(bookId){
+let fromView=false;
+function openNote(bookId){fromView=$('shView').classList.contains('on');
   if(!Object.keys(S.books).length){toast('Adicione um livro primeiro');location.hash='livros';return}
   if(bookId)$('nBook').value=bookId;else if(S.prefs.timer)$('nBook').value=S.prefs.timer.bookId;
-  const b=S.books[$('nBook').value];$('nPage').value=b?.cur||'';$('nText').value='';open('shNote');setTimeout(()=>$('nText').focus(),60)}
-$('addNote').onclick=()=>openNote(null);
+  const b=S.books[$('nBook').value];$('nFor').textContent=b?b.title:'';$('nPage').value=b?.cur||'';$('nText').value='';open('shNote');setTimeout(()=>$('nText').focus(),60)}
 $('nSave').onclick=async()=>{const t=$('nText').value.trim();if(!t){$('nText').focus();return}
-  await put('notes',{id:uid(),bookId:$('nBook').value,page:parseInt($('nPage').value)||null,text:t,at:Date.now()});close();toast('Anotação salva')};
-$('nSearch').oninput=renderNotes;
+  await put('notes',{id:uid(),bookId:$('nBook').value,page:parseInt($('nPage').value)||null,text:t,at:Date.now()});close();toast('Anotação salva em '+(S.books[$('nBook').value]?.title||'livro'));if(viewing===$('nBook').value&&fromView)openView(viewing)};
 
 /* completar pelo título, com o Claude */
 let sample=null;
@@ -432,7 +445,7 @@ $('remAlert').onclick=()=>{$('remAlert').classList.remove('on');if(!S.prefs.time
 document.addEventListener('pointerdown',unlockAudio,{once:true});
 
 /* navegação */
-const VIEWS=['hoje','livros','notas','lembrete'];
+const VIEWS=['hoje','livros','lembrete'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoje';
   VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));scrollTo(0,0)}
